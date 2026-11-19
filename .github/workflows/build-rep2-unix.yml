@@ -5,6 +5,10 @@ on:
     inputs:
       php-version: { description: PHP version, default: "8.5" }
       ref:         { description: static-php-cli ref, default: "rep2" }
+      runner-linux-x86_64:  { description: Runner for linux-x86_64, default: "ubuntu-24.04" }
+      runner-linux-aarch64: { description: Runner for linux-aarch64, default: "ubuntu-24.04-arm" }
+      runner-macos-x86_64:  { description: Runner for macos-x86_64, default: "macos-15-intel" }
+      runner-macos-aarch64: { description: Runner for macos-aarch64, default: "macos-15" }
 
 concurrency:
   group: build-rep2-unix
@@ -17,15 +21,15 @@ env:
 jobs:
   build:
     name: "Build ${{ inputs.php-version }} on ${{ matrix.os }}-${{ matrix.arch }}"
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ inputs[format('runner-{0}-{1}', matrix.os, matrix.arch)] }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { runner: ubuntu-24.04,     os: linux, arch: x86_64,  upx: "--with-upx-pack", config-file-path: "/opt/rep2-allinone/etc/php", scan-dir: "/opt/rep2-allinone/etc/php/conf.d" }
-          - { runner: ubuntu-24.04-arm, os: linux, arch: aarch64, upx: "--with-upx-pack", config-file-path: "/opt/rep2-allinone/etc/php", scan-dir: "/opt/rep2-allinone/etc/php/conf.d" }
-          - { runner: macos-15,         os: macos, arch: aarch64, upx: "", config-file-path: "/opt/homebrew/opt/rep2-allinone/etc/php", scan-dir: "/opt/homebrew/opt/rep2-allinone/etc/php/conf.d" }
-          - { runner: macos-15-intel,   os: macos, arch: x86_64,  upx: "", config-file-path: "/usr/local/opt/rep2-allinone/etc/php", scan-dir: "/usr/local/opt/rep2-allinone/etc/php/conf.d" }
+          - { os: linux, arch: x86_64,  upx: "--with-upx-pack", config-file-path: "/opt/rep2-allinone/etc/php", scan-dir: "/opt/rep2-allinone/etc/php/conf.d" }
+          - { os: linux, arch: aarch64, upx: "--with-upx-pack", config-file-path: "/opt/rep2-allinone/etc/php", scan-dir: "/opt/rep2-allinone/etc/php/conf.d" }
+          - { os: macos, arch: aarch64, upx: "", config-file-path: "/opt/homebrew/opt/rep2-allinone/etc/php", scan-dir: "/opt/homebrew/opt/rep2-allinone/etc/php/conf.d" }
+          - { os: macos, arch: x86_64,  upx: "", config-file-path: "/usr/local/opt/rep2-allinone/etc/php", scan-dir: "/usr/local/opt/rep2-allinone/etc/php/conf.d" }
     steps:
       - name: Checkout current repository
         uses: actions/checkout@v4
@@ -42,7 +46,7 @@ jobs:
           done
 
       - name: Setup PHP
-        if: matrix.runner != 'macos-15-intel'
+        if: matrix.os != 'macos' || matrix.arch != 'x86_64'
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -50,11 +54,11 @@ jobs:
           extensions: curl, openssl, mbstring, filter
           ini-values: memory_limit=-1
 
-      # macos-15-intel: setup-php hangs 25-28 min since 2026-09 (Homebrew stopped
+      # macos-x86_64: setup-php hangs 25-28 min since 2026-09 (Homebrew stopped
       # publishing x86_64 CI bottles on 2026-08-28), so use the preinstalled
       # PHP 8.5.9 + Composer 2.10.2 (verified by probe on 2026-09-22).
       - name: Verify preinstalled PHP toolchain
-        if: matrix.runner == 'macos-15-intel'
+        if: matrix.os == 'macos' && matrix.arch == 'x86_64'
         shell: bash
         run: |
           set -x

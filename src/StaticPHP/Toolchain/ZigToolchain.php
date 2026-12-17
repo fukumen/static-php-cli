@@ -53,6 +53,13 @@ class ZigToolchain implements UnixToolchainInterface, PackageRequirementsInterfa
         $extraCflags = getenv('SPC_CMD_VAR_PHP_MAKE_EXTRA_CFLAGS') ?: '';
         $cflags = trim($cflags . ' -Wno-date-time');
         $cxxflags = trim($cxxflags . ' -Wno-date-time');
+        // zig's musl only exposes the LFS64 typedefs (off64_t, ...) with _LARGEFILE64_SOURCE;
+        // _GNU_SOURCE alone does not cut it (unlike glibc). php-src probes assume they exist.
+        if (str_contains((string) getenv('SPC_TARGET'), '-musl')) {
+            $cflags = trim($cflags . ' -D_LARGEFILE64_SOURCE');
+            $cxxflags = trim($cxxflags . ' -D_LARGEFILE64_SOURCE');
+            $extraCflags = trim($extraCflags . ' -D_LARGEFILE64_SOURCE');
+        }
         $extraCflags = trim($extraCflags . ' -Wno-date-time');
         GlobalEnvManager::putenv("SPC_DEFAULT_CFLAGS={$cflags}");
         GlobalEnvManager::putenv("SPC_DEFAULT_CXXFLAGS={$cxxflags}");
@@ -85,7 +92,6 @@ class ZigToolchain implements UnixToolchainInterface, PackageRequirementsInterfa
         if ($this->compiler_version_resolved) {
             return $this->compiler_version;
         }
-        $this->compiler_version_resolved = true;
 
         try {
             $zig = PackageLoader::getPackage('zig');
@@ -98,10 +104,11 @@ class ZigToolchain implements UnixToolchainInterface, PackageRequirementsInterfa
 
         // -dumpversion prints the same version as `cc --version`, which leaves an empty a.o in the
         // working directory (the user's project) on every run.
-        [$code, $out] = shell()->execWithResult(escapeshellarg($zig->getBinary('zig')) . ' cc -dumpversion', false);
+        [$code, $out] = shell()->execWithResult(escapeshellarg($zig->getBinary('zig')) . ' cc -Wno-gcc-install-dir-libstdcxx -dumpversion', false);
         if ($code === 0 && preg_match('/^(\d+\.\d+\.\d+)$/', trim(implode("\n", $out)), $match)) {
             $this->compiler_version = $match[1];
         }
+        $this->compiler_version_resolved = true;
         return $this->compiler_version;
     }
 

@@ -107,6 +107,11 @@ class PhpExtensionPackage extends Package
         return parent::getSourceRoot();
     }
 
+    public function getInTreeSourceRoot(): string
+    {
+        return $this->getSourceRoot();
+    }
+
     public function getExtensionName(): string
     {
         return str_replace('ext-', '', $this->getName());
@@ -478,9 +483,11 @@ class PhpExtensionPackage extends Package
      */
     public function getSharedExtensionLoadString(): string
     {
+        // Every extension that ends up as a .so in BUILD_MODULES_PATH: built by phpize, or built with php as shared
+        // (php's `make install-modules`) unless it is also built statically.
         $sharedExts = array_filter(
             $this->getInstaller()->getResolvedPackages(PhpExtensionPackage::class),
-            fn (PhpExtensionPackage $ext) => $ext->isBuildShared() && !$ext->isBuildWithPhp()
+            fn (PhpExtensionPackage $ext) => $ext->isBuildShared() && (!$ext->isBuildWithPhp() || !$ext->isBuildStatic())
         );
 
         if (empty($sharedExts)) {

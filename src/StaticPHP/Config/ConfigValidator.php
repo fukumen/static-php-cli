@@ -36,6 +36,7 @@ class ConfigValidator
         'build-shared' => ConfigType::BOOL,
         'build-static' => ConfigType::BOOL,
         'build-with-php' => ConfigType::BOOL,
+        'native-libc' => ConfigType::BOOL,
         'notes' => ConfigType::BOOL,
         'display-name' => ConfigType::STRING,
         'os' => ConfigType::LIST_ARRAY,
@@ -104,6 +105,7 @@ class ConfigValidator
         'build-shared' => false,
         'build-static' => false,
         'build-with-php' => false,
+        'native-libc' => false,
         'notes' => false,
         'display-name' => false,
         'os' => false,
@@ -116,7 +118,7 @@ class ConfigValidator
     ];
 
     public const array ARTIFACT_TYPE_FIELDS = [ // [required_fields, optional_fields]
-        'filelist' => [['url', 'regex'], ['extract']],
+        'filelist' => [['url', 'regex'], ['extract', 'download-url']],
         'git' => [['url'], ['extract', 'submodules', 'rev', 'regex']],
         'ghtagtar' => [['repo'], ['extract', 'prefer-stable', 'match', 'query']],
         'ghtar' => [['repo'], ['extract', 'prefer-stable', 'match', 'query']],
